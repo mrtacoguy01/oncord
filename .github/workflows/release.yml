@@ -288,7 +288,7 @@ jobs:
         run: bash tests/macos/smoke.sh
 
   installer:
-    # the installer app, one file with Python and Tk bundled (the macos job builds its own)
+    # the installer app, with Python and Tk bundled (the macos job builds its own)
     strategy:
       matrix:
         # the x64 installer also runs on Windows on ARM and fetches the ARM64 setup there
@@ -338,11 +338,9 @@ jobs:
       - name: Build (Windows)
         if: runner.os == 'Windows'
         run: |
-          python tools/ci/licences.py licences
+          tools\ci\nsis.ps1
+          powershell -ExecutionPolicy Bypass -File windows\build_installer.ps1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python windows/version_info.py oncord-installer.exe build/version.txt
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          pyinstaller --paths core --onefile --windowed --name oncord-installer --version-file build/version.txt --icon windows/app.ico --add-data "licences;licences" --add-data "assets/icon-256.png;assets" --add-data "assets/logo.svg;assets" --add-data "installer/ui.html;installer" --add-data "VERSION;." installer/oncord_installer.py
           move dist\oncord-installer.exe .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

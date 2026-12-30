@@ -13,7 +13,8 @@ jobs:
           python-version: "3.14"
       - run: python -m pip install --require-hashes -r tools/ci/installer.txt --build-constraint tools/ci/build-tools.txt
       - run: python installer/oncord_installer.py status
-      - run: pyinstaller --paths core --onefile --windowed --name oncord-installer --icon windows/app.ico --add-data "assets/icon-256.png;assets" --add-data "assets/logo.svg;assets" --add-data "installer/ui.html;installer" --add-data "VERSION;." installer/oncord_installer.py
+      - run: tools\ci\nsis.ps1
+      - run: powershell -ExecutionPolicy Bypass -File windows\build_installer.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: oncord-installer
@@ -31,7 +32,7 @@ jobs:
           $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("installer-window.png")
           if ($p.HasExited) { Write-Error "the installer exited (code $($p.ExitCode))" }
-          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-Process oncord-installer -ErrorAction SilentlyContinue | Stop-Process -Force
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

@@ -116,6 +116,12 @@ oncord doesn't work with Discord Canary yet: its Phoenix is a new build almost e
   the installer or, on Linux and macOS, `curl -fsSL https://oncord.dev/install.sh | bash`. Both install the normal version.
 - Release builds use pinned versions (`tools/ci/`). After changing a requirements file, run `tools/ci/lock.sh`.
 
+### The Windows installer
+
+`oncord-installer.exe` puts its window's files into `%LOCALAPPDATA%\oncord-installer`, opens the window and removes that folder
+when you close it. It needs no admin rights. If it was ended in Task Manager the folder stays until the installer is opened
+again or oncord is uninstalled.
+
 ### Windows blocks the installer (error 4551 or 4556)
 
 That is Smart App Control, a part of Windows Security that stops programs without a paid signature. oncord isn't signed, so it

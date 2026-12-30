@@ -109,11 +109,33 @@ def test_programs_say_what_they_are():
     release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert "VIProductVersion" in setup and setup.count("VIAddVersionKey") == 7
     assert release.count('"/DVERSION=$version" "/DNUMBERS=') == release.count("makensis.exe") == 2
-    assert "version_info.py oncord-installer.exe" in release and "--version-file" in release
+    around = (ROOT / "windows/installer-app.nsi").read_text(encoding="utf-8")
+    assert "RequestExecutionLevel user" in around and '"OriginalFilename" "oncord-installer.exe"' in around
+    assert f'"FileDescription" "{version_info.PROGRAMS["oncord-installer.exe"]}"' in around
     assert 'level="asInvoker"' in (ROOT / "windows/inject.manifest").read_text(encoding="utf-8")
     for hook in [*(ROOT / "windows").glob("oncord*.dll"), *(ROOT / "windows").glob("oncord-inject*.exe")]:
         assert hook.suffix == ".dll" or b'level="asInvoker"' in hook.read_bytes(), hook
         assert "https://github.com/orqz/oncord".encode("utf-16-le") in hook.read_bytes(), hook
+
+
+def test_installer_is_a_plain_folder():
+    """The window's program isn't one that unpacks itself: installer-app.nsi puts it into a folder and cleans up."""
+    release, check = (
+        (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        for name in ("release.yml", "installer-check.yml")
+    )
+    for text in (release, check):
+        assert "windows\\build_installer.ps1" in text and text.index("nsis.ps1") < text.index("build_installer.ps1")
+    windows = release[release.index("- name: Build (Windows)") :]
+    assert "--onefile" not in windows and "--onefile" not in check
+    build = (ROOT / "windows/build_installer.ps1").read_text(encoding="utf-8")
+    assert re.search(r"installer_app\.ps1 dist\nif \(\$LASTEXITCODE\) \{ exit \$LASTEXITCODE \}\s*$", build)
+    spec = (ROOT / "windows/installer-app.spec").read_text(encoding="utf-8")
+    assert "exclude_binaries=True" in spec and "COLLECT(" in spec
+    script = (ROOT / "windows/installer-app.nsi").read_text(encoding="utf-8")
+    start = script.index("ExecWait")
+    # neither the window nor what it opens may start in the folder that is removed after it
+    assert script.index('SetOutPath "$LOCALAPPDATA"') < start < script.rindex('RMDir /r "${APP}"')
 
 
 def test_nothing_unused_in_the_package():
@@ -144,5 +166,6 @@ if __name__ == "__main__":
     test_no_test_hooks_in_the_release()
     test_every_build_is_started()
     test_programs_say_what_they_are()
+    test_installer_is_a_plain_folder()
     test_nothing_unused_in_the_package()
     print("windows build ok")

@@ -5,14 +5,17 @@ import hashlib
 import io
 import socket
 import ssl
+import subprocess
 import sys
 import tempfile
 import urllib.error
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "installer"))
 import oncord_installer as oi
+import windows_processes
 
 
 class Now:
@@ -123,7 +126,14 @@ def test_closing_discord():
     oi.Backend.close_discord = real
     assert not closed
 
-    ran = []
+    ran, open_ = [], {"Discord.exe": 1, "DiscordCanary.exe": 2, "oncord-proxy.exe": 3}
+
+    def called(name):
+        ran.append([name])
+        return [open_[name]] if name in open_ else []
+
+    ended = []
+    oi.windows_processes = SimpleNamespace(called=called, end=lambda pid: bool(ended.append(pid)))
 
     class Nothing:
         returncode = 1
@@ -143,13 +153,32 @@ def test_closing_discord():
             ran.clear()
             assert not oi.Backend(log=print).close_discord()
             assert [cmd[-1] for cmd in ran] == names
-            assert all("/IM" in cmd or "-x" in cmd or "oncord" in cmd[-1] or cmd[0] == "kill" for cmd in ran), ran
+            assert all(oi.WINDOWS or "-x" in cmd or "oncord" in cmd[-1] or cmd[0] == "kill" for cmd in ran), ran
+        assert ended == [1, 3], ended
     finally:
         oi.subprocess.run = kept
         oi.WINDOWS, oi.MAC = sys.platform == "win32", sys.platform == "darwin"
 
 
+def test_windows_processes():
+    """Windows' own answers about a Python that this starts."""
+    if sys.platform != "win32":
+        return
+    p = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+    try:
+        about = windows_processes._path(p.pid)
+        assert p.pid in windows_processes.called(Path(about).name.upper())
+        assert p.pid in windows_processes.in_folder(Path(about).parent)
+        assert p.pid not in windows_processes.in_folder(Path(about).parent / "none")
+        windows_processes.ask_to_close(p.pid)  # it has no window
+        assert p.poll() is None and windows_processes.end(p.pid) and p.wait(10) == 1
+    finally:
+        p.kill()
+    assert not windows_processes.called("nobody-has-this.exe")
+
+
 if __name__ == "__main__":
+    test_windows_processes()
     test_checksums()
     test_closing_discord()
     test_installer_window()

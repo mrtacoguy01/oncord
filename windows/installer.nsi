@@ -274,6 +274,10 @@ Section "Uninstall"
     Sleep 100
     Goto data_clear
   data_done:
+  ; what an installer that was ended left there. One that is open, maybe the one that runs us, can't be renamed.
+  RMDir /r "$LOCALAPPDATA\oncord-installer.old"
+  Rename "$LOCALAPPDATA\oncord-installer" "$LOCALAPPDATA\oncord-installer.old"
+  RMDir /r "$LOCALAPPDATA\oncord-installer.old"
   RMDir /r "$LOCALAPPDATA\oncord\update"
   Delete "$LOCALAPPDATA\oncord\launcher-chosen"
   RMDir /r "$R3"

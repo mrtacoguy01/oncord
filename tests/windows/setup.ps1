@@ -11,7 +11,7 @@ $app = "$local\app"
 $shared = "$env:USERPROFILE\.local\share\oncord"
 
 $gone = "$local\mitmproxy\mitmproxy-ca.pem", "$local\proxy.log", "$local\launcher.log", "$local\oncord.log.1",
-    "$local\update\oncord-setup-9.9.9.exe", "$shared\oncord.log", "$shared\oncord.log.1",
+    "$local\update\oncord-setup-9.9.9.exe", "$env:LOCALAPPDATA\oncord-installer\left.txt", "$shared\oncord.log", "$shared\oncord.log.1",
     "$env:USERPROFILE\.cache\oncord\decor.json"
 $kept = "$env:USERPROFILE\.config\oncord\settings.json", "$env:USERPROFILE\.config\oncord\plugins\mine\plugin.py",
     "$shared\pin-dms.json", "$shared\petpet\petpet-1.gif",

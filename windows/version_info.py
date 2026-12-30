@@ -1,14 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What Windows shows about oncord's programs: Properties > Details, Task Manager. windows/oncord.spec uses it, and for
-the installer app the release runs
-
-    python windows/version_info.py oncord-installer.exe build/version.txt
-
-The hooks have theirs from windows/version.rc, the setup from installer.nsi.
+"""What Windows shows about oncord's programs: Properties > Details, Task Manager. The .spec files beside it
+use it. The hooks have theirs from windows/version.rc, the setup from installer.nsi, the file around the installer's
+window from installer-app.nsi.
 """
 
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +48,3 @@ def write(program, path):
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     path.write_text(text(program, version), encoding="utf-8")
     return str(path)
-
-
-if __name__ == "__main__":
-    write(*sys.argv[1:])

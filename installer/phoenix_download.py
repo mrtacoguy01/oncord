@@ -13,6 +13,8 @@ import threading
 import time
 from pathlib import Path
 
+import windows_processes
+
 import discord_installs
 
 WINDOWS = sys.platform == "win32"
@@ -131,7 +133,7 @@ def _why_not():
 # closing Discord, so its updater and the tool don't both write its list of versions
 
 
-def _output(cmd, **env):
+def _output(cmd):
     try:
         r = subprocess.run(
             cmd,
@@ -139,9 +141,7 @@ def _output(cmd, **env):
             text=True,
             errors="replace",
             stdin=subprocess.DEVNULL,
-            creationflags=NO_WINDOW,
             timeout=30,
-            env={**os.environ, **env},
         )
         return r.stdout
     except (OSError, subprocess.TimeoutExpired):
@@ -176,12 +176,7 @@ def phoenix_pids(others):
 def running():
     root = discord_folder().resolve()
     if WINDOWS:
-        ask = (
-            "Get-Process | Where-Object { $_.Path -and "
-            "$_.Path.StartsWith($env:DISCORD_FOLDER + '\\', 'OrdinalIgnoreCase') } | ForEach-Object { $_.Id }"
-        )
-        found = _output(["powershell", "-NoProfile", "-NonInteractive", "-Command", ask], DISCORD_FOLDER=str(root))
-        return [int(n) for n in found.split() if n.isdigit()]
+        return windows_processes.in_folder(root)
     if MAC:  # ps -x: this user's; a helper is another program inside Discord.app
         ours = (f"{root}/", *(f"{f.parents[1]}/" for f in _program_folders()))
         lines = [line.split(None, 1) for line in _output(["ps", "-xo", "pid=,comm="]).splitlines()]
@@ -197,7 +192,7 @@ def close(force=False):
     """StillOpen if it didn't. force ends it, which the window only does after asking."""
     for pid in running():
         if WINDOWS:
-            _output(["taskkill", *(["/F"] if force else []), "/PID", str(pid)])
+            (windows_processes.end if force else windows_processes.ask_to_close)(pid)
             continue
         try:
             os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)

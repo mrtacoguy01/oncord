@@ -22,6 +22,8 @@ from pathlib import Path
 
 if not getattr(sys, "frozen", False):
     sys.path.append(str(Path(__file__).resolve().parent.parent / "core"))
+import windows_processes
+
 import discord_installs
 import install_folder
 import launcher
@@ -74,6 +76,10 @@ def use_system_libraries():
             os.environ.pop(name, None)
         if before:
             os.environ[name] = before
+    if WINDOWS and getattr(sys, "frozen", False):  # PyInstaller has Windows look for DLLs in our folder too
+        import ctypes
+
+        ctypes.windll.kernel32.SetDllDirectoryW(None)
 
 
 def windows_arm64():
@@ -331,7 +337,8 @@ class Backend:
         if WINDOWS:
             names = [f"{d.program}.exe" for d in ours]
             names += ["oncord.exe", "oncord-proxy.exe", "oncord-inject.exe", "oncord-inject-arm64.exe"]
-            cmds = [["taskkill", "/F", "/T", "/IM", n] for n in names]
+            closed = [windows_processes.end(pid) for name in names for pid in windows_processes.called(name)]
+            return self._closed(any(closed))
         elif MAC:
             cmds = [["pkill", "-9", "-x", d.label] for d in ours]
             cmds.append(["pkill", "-9", "-f", "oncord.app/Contents/MacOS/"])
@@ -348,12 +355,14 @@ class Backend:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     stdin=subprocess.DEVNULL,
-                    creationflags=NO_WINDOW,
                     timeout=15,
                 )
                 closed |= r.returncode == 0
             except (OSError, subprocess.TimeoutExpired):
                 pass
+        return self._closed(closed)
+
+    def _closed(self, closed):
         if closed:
             self.log("closed Discord")
             time.sleep(1)  # let Windows release the files
@@ -1202,7 +1211,7 @@ class TkWindow:
 
 
 # Programs we start are PyInstaller programs too. With this one's settings, a child that outlives us would
-# look for our deleted temp folder ("Failed to load Python DLL").
+# look for our deleted folder ("Failed to load Python DLL").
 os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
 
 

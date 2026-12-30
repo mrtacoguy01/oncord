@@ -280,10 +280,7 @@ def test_installer():
     ran = []
     on("windows")
     add("windows", STABLE, "2.0.9")
-    kept, oi.subprocess.run = (
-        oi.subprocess.run,
-        lambda cmd, **kw: ran.append(cmd[-1]) or type("R", (), {"returncode": 1}),
-    )
+    kept, oi.windows_processes.called = oi.windows_processes.called, lambda name: ran.append(name) or []
     try:
         b = oi.Backend(log=lambda line: None)
         b.close_discord()
@@ -294,7 +291,7 @@ def test_installer():
         b.close_discord()
         assert [n for n in ran if n.startswith("Discord")] == ["Discord.exe", "DiscordCanary.exe"], ran
     finally:
-        oi.subprocess.run = kept
+        oi.windows_processes.called = kept
 
 
 def test_linux_script():
