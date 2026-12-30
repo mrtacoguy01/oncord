@@ -136,6 +136,22 @@ def test_which_discord():
         pd._program_folders = known
 
 
+def test_errors_name_no_button_that_isnt_there():
+    """Refresh is only on the page before Get Phoenix."""
+    texts = [pd.NO_DISCORD, pd.INSTALL_NORMAL, pd.OLD_DISCORD, pd.LINUX_PACKAGE, pd.SANDBOXED]
+    assert all("press Refresh" in text for text in texts)  # the page before
+    assert not any("Refresh" in pd._for_error(text) for text in texts)
+    assert "try again" in pd._in_words(["phoenix wasn't expected"]) and "Refresh" not in pd.FOLDER_GONE
+    known, pd.tool, pd.why_not, why_not = pd.tool, lambda: None, lambda: pd.NO_DISCORD, pd.why_not
+    try:
+        pd.download(print, print, None)
+        raise AssertionError("there is no Discord")
+    except RuntimeError as e:
+        assert str(e).endswith("open it once, then try again."), e
+    finally:
+        pd.tool, pd.why_not = known, why_not
+
+
 def _open_discord(root, stubborn=False):
     """A process running from Discord's folder, as the normal Discord does."""
     program = root / "app-1.0.174/Discord"
@@ -226,6 +242,7 @@ if __name__ == "__main__":
     if sys.platform.startswith("linux"):
         test_success()
         test_failures()
+        test_errors_name_no_button_that_isnt_there()
         test_cancel()
         test_which_discord()
         test_closing_discord()

@@ -36,7 +36,7 @@ OLD_DISCORD = (
 )
 FOLDER_GONE = (
     "Discord says it already has {0}, but there is no folder {1}. An antivirus or a cleaner may have removed it. "
-    "Uninstall Discord, install it again from discord.com, open it once, then press Refresh."
+    "Uninstall Discord, install it again from discord.com, open it once, then try again."
 )
 LINUX_PACKAGE = (
     "This Discord package comes without Discord's downloader, so it can't get Phoenix. "
@@ -205,10 +205,15 @@ def close(force=False):
         time.sleep(0.5)
 
 
+def _for_error(text):
+    """Only the page before has a Refresh button."""
+    return text.replace("press Refresh", "try again")
+
+
 def _in_words(output):
     said = "\n".join(output)
     if "wasn't expected" in said or "isn't valid" in said:
-        return OLD_DISCORD
+        return _for_error(OLD_DISCORD)
     if re.search(r"No space left|StorageFull|os error (28|112)\b", said):
         return "The disk is full. Phoenix needs about 2 GB while it installs."
     if re.search(r"Reqwest|dns error|Connect|timed? ?out", said):
@@ -251,7 +256,7 @@ def download(log, step, cancelled):
     """Returns the new folder's name. Raises Cancelled, or RuntimeError with what to tell the user."""
     program, root = tool(), discord_folder()
     if not program:
-        raise RuntimeError(why_not())
+        raise RuntimeError(_for_error(why_not()))
     root.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(root).free < NEEDS_MB << 20:
         raise RuntimeError(f"There isn't enough free space on the disk with {root}. Phoenix needs about 2 GB.")

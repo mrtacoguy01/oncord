@@ -25,12 +25,15 @@
   .name b { color: var(--link); font-weight: inherit; }
   .versions { color: var(--muted); font-size: 14px; }
 
-  main { flex: 1; min-height: 0; display: flex; align-items: center; gap: 36px; position: relative; }
-  #screen { flex: 1; min-width: 0; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; gap: 36px; position: relative; padding: 16px 0; }
+  /* a long message takes its room from the log under it, then scrolls itself */
+  #screen { flex: 1; min-width: 0; max-height: 100%; display: flex; flex-direction: column; }
+  #screen > * { flex: none; }
   #logo { flex: none; width: 34%; max-width: 270px; }
   h1 { margin: 0 0 12px; font-size: 44px; line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; }
-  p { margin: 0 0 8px; color: var(--soft); max-width: 460px; }
-  p.bad { color: var(--bad); }
+  p { margin: 0; color: var(--soft); max-width: 460px; }
+  p + p { margin-top: 8px; }
+  #screen > p.bad { color: var(--bad); flex: 0 1 auto; overflow: auto; overflow-wrap: anywhere; }
   .where { font: 13px var(--mono); color: var(--muted); }
 
   .actions { display: flex; align-items: center; gap: 24px; margin-top: 26px; }
@@ -43,8 +46,8 @@
   .bar i { display: block; height: 100%; width: 0; background: var(--link); transition: width .2s; }
   .bar.busy i { width: 30%; animation: slide 1.2s ease-in-out infinite; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
-  pre {
-    margin: 14px 0 0; max-height: 130px; overflow: auto; font: 12px/1.5 var(--mono); color: var(--muted);
+  #screen > pre {
+    flex: 0 100000 auto; margin: 14px 0 0; max-height: 130px; overflow: auto; font: 12px/1.5 var(--mono); color: var(--muted);
     white-space: pre-wrap; word-break: break-word; user-select: text; cursor: text;
   }
 
